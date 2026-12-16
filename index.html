@@ -140,7 +140,7 @@ var CONFIG={
   formulario:'https://docs.google.com/forms/d/e/1FAIpQLScn0y708rwlKqs6U55hpnfGPxO_cjWC3dl-tu_XH2vsByONIw/viewform'
 };
 var HOJA_W=663;
-var datos={cursos:[]}, extras={juegos:{}}, indice=[], cache={}, pagina=0, obs=null;
+var datos={cursos:[]}, extras={juegos:{}}, indice=[], cache={}, pagina=0, obs=null, navTeclas=null;
 var $=function(id){return document.getElementById(id)};
 function esc(t){return String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
 function norm(s){return String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()}
@@ -283,6 +283,11 @@ async function pAp(c,ci,a,ai,te,ti,ap,pi){
   for(var i=pi-1;i>=0;i--){if(oks[i]){prevIdx=i;break}}
   for(var j=pi+1;j<te.apartados.length;j++){if(oks[j]){nextIdx=j;break}}
 
+  navTeclas={
+    prev:prevIdx!==-1?'#/ap/'+ci+'/'+ai+'/'+ti+'/'+prevIdx:base,
+    next:nextIdx!==-1?'#/ap/'+ci+'/'+ai+'/'+ti+'/'+nextIdx:base
+  };
+
   var pagerHtml='';
   if(prevIdx!==-1||nextIdx!==-1){
     pagerHtml='<div class="pager">';
@@ -375,7 +380,7 @@ function pCopyright(){
 }
 
 function pintar(){
-  pagina++;if(obs){obs.disconnect();obs=null}
+  pagina++;navTeclas=null;if(obs){obs.disconnect();obs=null}
   $('res').style.display='none';window.scrollTo(0,0);
   var p=location.hash.replace(/^#\/?/,'').split('/').map(function(x){try{return decodeURIComponent(x)}catch(e){return x}});
   var r=p[0]||'inicio';
@@ -405,6 +410,13 @@ $('q').addEventListener('input',function(){
   var hits=indice.filter(function(x){return x.n.indexOf(q)>-1}).slice(0,8);
   res.innerHTML=hits.length?hits.map(function(h){return '<a href="'+h.h+'">'+esc(h.t)+'<small>'+esc(h.ctx)+'</small></a>'}).join(''):'<div class="nada">Sin resultados</div>';
   res.style.display='block';
+});
+document.addEventListener('keydown',function(e){
+  if(!navTeclas||e.altKey||e.ctrlKey||e.metaKey)return;
+  var tag=e.target&&e.target.tagName;
+  if(tag==='INPUT'||tag==='TEXTAREA'||tag==='SELECT'||(e.target&&e.target.isContentEditable))return;
+  if(e.key==='ArrowLeft'){e.preventDefault();location.hash=navTeclas.prev}
+  else if(e.key==='ArrowRight'){e.preventDefault();location.hash=navTeclas.next}
 });
 document.addEventListener('click',function(e){
   if(!e.target.closest('.buscador'))$('res').style.display='none';
